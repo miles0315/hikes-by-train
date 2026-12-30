@@ -3,7 +3,7 @@ import { daylight } from "@/services/daylight";
 import { Suspense } from "react";
 import { ClosureLabel } from "./closure-label";
 import walks from "../../data/walks.json";
-
+import { sortWalks, type Choice } from "@/services/sort-walks";
 export const instant = false;
 
 
@@ -24,9 +24,12 @@ function isRealDate(date: unknown): date is string {
 
 export default async function Home({ searchParams }: PageProps<"/">) {
   await connection();
-  const chosen = (await searchParams).date;
+  const search = await searchParams; 
+  const chosen = search.date;
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Sydney" });
   const date = isRealDate(chosen) && chosen >= today ? chosen : today;
+  const choice: Choice = search.sort === "shortest" ? "shortest" : "easiest";
+  const sortedWalks = sortWalks(walks, choice);
 
   return (
     <div className="flex-1 bg-stone-100 font-sans text-stone-900">
@@ -40,7 +43,32 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       </header>
 
       <main className="mx-auto max-w-2xl px-5 py-8">
-        <form className="flex items-end gap-3">
+        <form className="space-y-5">
+          <fieldset>
+            <legend className="font-medium">What matters most today?</legend>
+            <div className="mt-2 flex gap-3">
+              {[
+                { value: "easiest", text: "Easiest" },
+                { value: "shortest", text: "Shortest" },
+              ].map((option) => (
+                <label
+                  key={option.value}
+                  className="flex h-12 flex-1 cursor-pointer items-center justify-center rounded-xl border border-stone-400 bg-white font-medium has-checked:border-emerald-900 has-checked:bg-emerald-100 has-focus-visible:outline-2"
+                >
+                  <input
+                    key={choice}
+                    type="radio"
+                    name="sort"
+                    value={option.value}
+                    defaultChecked={option.value === choice}
+                    className="sr-only"
+                  />
+                  {option.text}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <div className="flex items-end gap-3">
           <label className="flex-1 font-medium">
             When are you going?
             <input
@@ -55,11 +83,13 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <button className="h-12 rounded-xl bg-emerald-900 px-5 font-semibold text-white hover:bg-emerald-800">
             Show walks
           </button>
+          </div>
         </form>
 
         <h2 className="mt-8 text-xl font-semibold">{showDay(date)}</h2>
+        <p className="mt-1 text-stone-600">{choice === "shortest" ? "Shortest walks first" : "Easiest walks first"}</p>
         <ul className="mt-4 space-y-4">
-          {walks.map((walk) => {
+          {sortedWalks.map((walk) => {
             const { sunset, latestStart } = daylight(date, walk.lat, walk.lon, walk.longestMinutes);
             return (
               <li key={walk.name} className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-stone-200">
