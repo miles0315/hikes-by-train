@@ -1,6 +1,7 @@
+import { connection } from "next/server";
 import { daylight } from "@/services/daylight";
 
-const date = "2027-01-02";
+export const instant = false;
 
 const walks = [
   { name: "Mount Ku-ring-gai to Berowra", distance: "10 km one way", time: "3.5 to 4.5 hours", longestMinutes: 270, lat: -33.65, lon: 151.15 },
@@ -12,7 +13,22 @@ function showTime(time: Date) {
   return time.toLocaleTimeString("en-AU", { timeZone: "Australia/Sydney", timeStyle: "short" });
 }
 
-export default function Home() {
+function showDay(date: string) {
+  return new Date(`${date}T02:00:00Z`).toLocaleDateString("en-AU", { timeZone: "Australia/Sydney", dateStyle: "full" });
+}
+
+function isRealDate(date: unknown): date is string {
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const day = new Date(`${date}T00:00:00Z`);
+  return !isNaN(day.getTime()) && day.toISOString().startsWith(date);
+}
+
+export default async function Home({ searchParams }: PageProps<"/">) {
+  await connection();
+  const chosen = (await searchParams).date;
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Sydney" });
+  const date = isRealDate(chosen) && chosen >= today ? chosen : today;
+
   return (
     <div className="flex-1 bg-stone-100 font-sans text-stone-900">
       <header className="bg-emerald-900 text-white">
@@ -25,7 +41,24 @@ export default function Home() {
       </header>
 
       <main className="mx-auto max-w-2xl px-5 py-8">
-        <h2 className="text-xl font-semibold">Saturday 2 January</h2>
+        <form className="flex items-end gap-3">
+          <label className="flex-1 font-medium">
+            When are you going?
+            <input
+              key={date}
+              type="date"
+              name="date"
+              defaultValue={date}
+              min={today}
+              className="mt-1 block h-12 w-full rounded-xl border border-stone-400 bg-white px-3"
+            />
+          </label>
+          <button className="h-12 rounded-xl bg-emerald-900 px-5 font-semibold text-white hover:bg-emerald-800">
+            Show walks
+          </button>
+        </form>
+
+        <h2 className="mt-8 text-xl font-semibold">{showDay(date)}</h2>
         <ul className="mt-4 space-y-4">
           {walks.map((walk) => {
             const { sunset, latestStart } = daylight(date, walk.lat, walk.lon, walk.longestMinutes);
