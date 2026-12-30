@@ -1,4 +1,4 @@
-"works out the latest time you can start a hike and still finish before dark."
+//works out the latest time you can start a hike and still finish before dark.
 
 import * as SunCalc from "suncalc";
 
