@@ -4,9 +4,9 @@ import { Suspense } from "react";
 import { ClosureLabel } from "./closure-label";
 import walks from "../../data/walks.json";
 import { sortWalks, type Choice } from "@/services/sort-walks";
+import { putLateLast } from "@/services/put-late-last"; // NEW: moves walks you can't start in time to the bottom
+
 export const instant = false;
-
-
 
 function showTime(time: Date) {
   return time.toLocaleTimeString("en-AU", { timeZone: "Australia/Sydney", timeStyle: "short" });
@@ -30,6 +30,13 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const date = isRealDate(chosen) && chosen >= today ? chosen : today;
   const choice: Choice = search.sort === "shortest" ? "shortest" : "easiest";
   const sortedWalks = sortWalks(walks, choice);
+  // NEW: work out sunset and latest start for every walk, then put the late ones last
+  const walksWithTimes = sortedWalks.map((walk) => ({
+    ...walk,
+    ...daylight(date, walk.lat, walk.lon, walk.longestMinutes),
+  }));
+  const plannedWalks = putLateLast(walksWithTimes, new Date());
+  const allTooLate = plannedWalks.every((walk) => walk.tooLate);
 
   return (
     <div className="flex-1 bg-stone-100 font-sans text-stone-900">
@@ -88,20 +95,33 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
         <h2 className="mt-8 text-xl font-semibold">{showDay(date)}</h2>
         <p className="mt-1 text-stone-600">{choice === "shortest" ? "Shortest walks first" : "Easiest walks first"}</p>
+        {/* NEW: only shows when every walk is too late */}
+        {allTooLate && (
+          <p className="mt-4 rounded-xl bg-amber-100 p-4 font-medium text-amber-900">
+            It’s too late to start these walks today. Try another day.
+          </p>
+        )}
         <ul className="mt-4 space-y-4">
-          {sortedWalks.map((walk) => {
-            const { sunset, latestStart } = daylight(date, walk.lat, walk.lon, walk.longestMinutes);
+          {/* CHANGED: uses plannedWalks, and the daylight line has moved up */}
+          {plannedWalks.map((walk) => {
             return (
               <li key={walk.name} className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-stone-200">
                 <Suspense fallback={<p className="mb-3 py-1 text-stone-600">Checking closures…</p>}>
                   <ClosureLabel parksId={walk.parksId} />
                 </Suspense>
                 <h3 className="text-lg font-semibold">{walk.name}</h3>
-                <p className="mt-1 text-stone-600">{walk.distance} · {walk.time}</p>
-                <p className="mt-4 text-3xl font-bold text-emerald-900">
-                  Start by {showTime(latestStart)}
-                </p>
-                <p className="mt-1 text-stone-600">Sunset is at {showTime(sunset)}</p>
+                <p className="mt-1 text-stone-600">{walk.distance} · {walk.time} · Grade {walk.grade}</p>{/* CHANGED: added the grade */}
+                {/* CHANGED: shows one of two messages */}
+                {walk.tooLate ? (
+                  <p className="mt-4 text-xl font-bold text-red-900">
+                    Too late to start today. Latest start was {showTime(walk.latestStart)}
+                  </p>
+                ) : (
+                  <p className="mt-4 text-3xl font-bold text-emerald-900">
+                    Start by {showTime(walk.latestStart)}
+                  </p>
+                )}
+                <p className="mt-1 text-stone-600">Sunset is at {showTime(walk.sunset)}</p>{/* CHANGED: walk.sunset */}
                 <a href={walk.officialUrl} className="mt-3 inline-block py-2 font-medium text-emerald-800 underline">
                   Official walk page<span className="sr-only"> for {walk.name}</span>
                 </a>
