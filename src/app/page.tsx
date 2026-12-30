@@ -1,12 +1,15 @@
 import { connection } from "next/server";
 import { daylight } from "@/services/daylight";
+import { Suspense } from "react";
+import { ClosureLabel } from "./closure-label";
 
 export const instant = false;
 
+
 const walks = [
-  { name: "Mount Ku-ring-gai to Berowra", distance: "10 km one way", time: "3.5 to 4.5 hours", longestMinutes: 270, lat: -33.65, lon: 151.15 },
-  { name: "Cowan to Hawkesbury River", distance: "11 km one way", time: "4.5 to 5.5 hours", longestMinutes: 330, lat: -33.57, lon: 151.2 },
-  { name: "Karloo track from Heathcote", distance: "10 km return", time: "3 to 5 hours", longestMinutes: 300, lat: -34.1, lon: 151.03 },
+  { name: "Mount Ku-ring-gai to Berowra", parksId: "120c440e-ada1-449a-9b13-40157e8c94d8", distance: "10 km one way", time: "3.5 to 4.5 hours", longestMinutes: 270, lat: -33.65, lon: 151.15 },
+  { name: "Cowan to Hawkesbury River", parksId: "cf8d83a4-49de-4101-b52c-ea7396bf1efd", distance: "11 km one way", time: "4.5 to 5.5 hours", longestMinutes: 330, lat: -33.57, lon: 151.2 },
+  { name: "Karloo track from Heathcote", parksId: "ab32448a-4e9e-43f9-af06-6642a09b23af", distance: "10 km return", time: "3 to 5 hours", longestMinutes: 300, lat: -34.1, lon: 151.03 },
 ];
 
 function showTime(time: Date) {
@@ -64,6 +67,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             const { sunset, latestStart } = daylight(date, walk.lat, walk.lon, walk.longestMinutes);
             return (
               <li key={walk.name} className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-stone-200">
+                <Suspense fallback={<p className="mb-3 py-1 text-stone-600">Checking closures…</p>}>
+                  <ClosureLabel parksId={walk.parksId} />
+                </Suspense>
                 <h3 className="text-lg font-semibold">{walk.name}</h3>
                 <p className="mt-1 text-stone-600">{walk.distance} · {walk.time}</p>
                 <p className="mt-4 text-3xl font-bold text-emerald-900">
