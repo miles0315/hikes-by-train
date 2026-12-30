@@ -1,0 +1,35 @@
+[
+  {
+    "name": "Mount Ku-ring-gai to Berowra",
+    "parksId": "120c440e-ada1-449a-9b13-40157e8c94d8",
+    "officialUrl": "https://www.nationalparks.nsw.gov.au/things-to-do/walking-tracks/mount-kuringgai-track-to-berowra-station",
+    "distance": "10 km one way",
+    "time": "3.5 to 4.5 hours",
+    "longestMinutes": 270,
+    "grade": 3,
+    "lat": -33.65,
+    "lon": 151.15
+  },
+  {
+    "name": "Cowan to Hawkesbury River",
+    "parksId": "cf8d83a4-49de-4101-b52c-ea7396bf1efd",
+    "officialUrl": "https://www.nationalparks.nsw.gov.au/things-to-do/walking-tracks/great-north-walk-in-kuringgai-chase-national-park",
+    "distance": "11 km one way",
+    "time": "4.5 to 5.5 hours",
+    "longestMinutes": 330,
+    "grade": 4,
+    "lat": -33.57,
+    "lon": 151.2
+  },
+  {
+    "name": "Karloo track from Heathcote",
+    "parksId": "ab32448a-4e9e-43f9-af06-6642a09b23af",
+    "officialUrl": "https://www.nationalparks.nsw.gov.au/things-to-do/walking-tracks/karloo-walking-track",
+    "distance": "10 km return",
+    "time": "3 to 5 hours",
+    "longestMinutes": 300,
+    "grade": 3,
+    "lat": -34.1,
+    "lon": 151.03
+  }
+]

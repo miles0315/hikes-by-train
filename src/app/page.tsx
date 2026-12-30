@@ -2,15 +2,11 @@ import { connection } from "next/server";
 import { daylight } from "@/services/daylight";
 import { Suspense } from "react";
 import { ClosureLabel } from "./closure-label";
+import walks from "../../data/walks.json";
 
 export const instant = false;
 
 
-const walks = [
-  { name: "Mount Ku-ring-gai to Berowra", parksId: "120c440e-ada1-449a-9b13-40157e8c94d8", distance: "10 km one way", time: "3.5 to 4.5 hours", longestMinutes: 270, lat: -33.65, lon: 151.15 },
-  { name: "Cowan to Hawkesbury River", parksId: "cf8d83a4-49de-4101-b52c-ea7396bf1efd", distance: "11 km one way", time: "4.5 to 5.5 hours", longestMinutes: 330, lat: -33.57, lon: 151.2 },
-  { name: "Karloo track from Heathcote", parksId: "ab32448a-4e9e-43f9-af06-6642a09b23af", distance: "10 km return", time: "3 to 5 hours", longestMinutes: 300, lat: -34.1, lon: 151.03 },
-];
 
 function showTime(time: Date) {
   return time.toLocaleTimeString("en-AU", { timeZone: "Australia/Sydney", timeStyle: "short" });
@@ -76,6 +72,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                   Start by {showTime(latestStart)}
                 </p>
                 <p className="mt-1 text-stone-600">Sunset is at {showTime(sunset)}</p>
+                <a href={walk.officialUrl} className="mt-3 inline-block py-2 font-medium text-emerald-800 underline">
+                  Official walk page<span className="sr-only"> for {walk.name}</span>
+                </a>
               </li>
             );
           })}

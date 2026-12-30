@@ -8,6 +8,7 @@ export async function getClosure(parksId: string): Promise<Closure> {
     if (!response.ok) return "unknown";
     const park = await response.json();
     if (park.LocationId !== parksId) return "unknown";
+    if (typeof park.IsClosed !== "boolean" || typeof park.IsPartialClosed !== "boolean") return "unknown";
     if (park.IsClosed || park.IsParentClosed) return "closed";
     if (park.IsPartialClosed) return "partial";
     if (park.FutureIsClosed || park.FutureIsPartialClosed) return "coming";
