@@ -1,7 +1,5 @@
-import { getTrips } from "@/adapters/transport";
+import { getTrips, type Station } from "@/adapters/transport";
 import { reachesTrack, sortTrips, type Trip } from "@/services/sort-trips";
-
-type Station = { name: string; id: string };
 
 function showTime(time: string) {
   return new Date(time).toLocaleTimeString("en-AU", { timeZone: "Australia/Sydney", timeStyle: "short" });
@@ -18,7 +16,7 @@ function TripLine({ trip }: { trip: Trip }) {
     <>
       {showTime(trip.leaves)} to {showTime(trip.arrives)} · {showChanges(trip.changes)} · {trip.minutes} min
       {trip.hasBus && " · Includes a bus"}
-      {/* NEW: where to get off, and the walk to the track */}
+      {/* Where to get off, and the walk to the track */}
       <span className="block font-normal text-stone-600">
         Get off at {trip.getOffAt}, then walk {trip.walkMinutes} min
       </span>
@@ -28,11 +26,11 @@ function TripLine({ trip }: { trip: Trip }) {
 
 export async function TrainTimes({ from, lat, lon, date, time, startBy }: {
   from: Station;
-  lat: number; // CHANGED: where the walk starts, instead of a station
+  lat: number; // Where the walk starts, instead of a station
   lon: number;
   date: string;
   time: string;
-  startBy: Date; // CHANGED: the latest time to start walking
+  startBy: Date; // The latest time to start walking
 }) {
   const trips = await getTrips(from.id, lat, lon, date, time);
   const heading = <p className="font-semibold">Getting there from {from.name}</p>;
@@ -50,7 +48,7 @@ export async function TrainTimes({ from, lat, lon, date, time, startBy }: {
     );
   }
 
-  // CHANGED: only keep trips that reach the track before the latest start, then put the best first
+  // Only keep trips that reach the track before the latest start, then put the best first
   const inTime = trips.filter((trip) => reachesTrack(trip) <= startBy);
   const [best, ...others] = sortTrips(inTime);
 

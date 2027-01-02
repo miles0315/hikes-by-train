@@ -1,16 +1,17 @@
 import { connection } from "next/server";
 import { daylight } from "@/services/daylight";
 import { Suspense } from "react";
+import { findStation } from "@/adapters/transport"; 
 import { ClosureLabel } from "./closure-label";
 import { TrainTimes } from "./train-times";
 import walks from "../../data/walks.json";
+import stationNames from "../../data/station-names.json"; // NEW
+import { matchStation } from "@/services/match-station"; // NEW
+import { onlyLetters } from "@/services/pick-station"; // NEW
 import { sortWalks, type Choice } from "@/services/sort-walks";
 import { putLateLast } from "@/services/put-late-last"; 
 
 export const instant = false;
-
-// Everyone starts at Central for now. Next, visitors will choose their station.
-const homeStation = { name: "Central", id: "200060" };
 
 function showTime(time: Date) {
   return time.toLocaleTimeString("en-AU", { timeZone: "Australia/Sydney", timeStyle: "short" });
@@ -51,6 +52,18 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   // If it's today and that time has gone, look from now instead
   const trainsFrom = date === today && chosenTime < timeNow ? timeNow : chosenTime;
 
+  // What the visitor typed, with spaces trimmed and at most 60 letters
+  const typedStation = typeof search.station === "string" ? search.station.trim().slice(0, 60) : "";
+  // NEW: compare it with our list of stations, which allows small spelling mistakes
+  const match = matchStation(typedStation, stationNames);
+  // NEW: the corrected name if we're sure, otherwise exactly what they typed
+  const stationName = match.kind === "one" ? match.name : typedStation;
+  // NEW: true if we changed the spelling, so the page can say so
+  const corrected = typedStation !== "" && onlyLetters(stationName) !== onlyLetters(typedStation);
+  // CHANGED: look up the corrected name, but not if we need to ask which station they meant
+  const found = typedStation && match.kind !== "several" ? await findStation(stationName) : null;
+  const homeStation = found === "none" ? null : found;
+
   return (
     <div className="flex-1 bg-stone-100 font-sans text-stone-900">
       <header className="bg-emerald-900 text-white">
@@ -88,6 +101,19 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               ))}
             </div>
           </fieldset>
+          {/* The visitor types their own station */}
+          <label className="block font-medium">
+            Your station
+            <input
+              key={stationName} // CHANGED: shows the corrected name
+              type="text"
+              name="station"
+              defaultValue={stationName} // CHANGED
+              maxLength={60}
+              placeholder="For example, Parramatta"
+              className="mt-1 block h-12 w-full rounded-xl border border-stone-400 bg-white px-3"
+            />
+          </label>
           <div className="flex flex-wrap items-end gap-3">
           <label className="flex-1 font-medium">
             When are you going?
@@ -119,6 +145,45 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
         <h2 className="mt-8 text-xl font-semibold">{showDay(date)}</h2>
         <p className="mt-1 text-stone-600">{choice === "shortest" ? "Shortest walks first" : "Easiest walks first"}</p>
+        {!typedStation && (
+          <p className="mt-4 rounded-xl bg-white p-4">Type your station to see how to get to each walk.</p>
+        )}
+        {/* NEW: say which station we used, so a wrong guess is easy to notice */}
+        {corrected && homeStation && (
+          <p className="mt-4 rounded-xl bg-white p-4">
+            Showing trains from <strong>{stationName}</strong>. You typed “{typedStation}”.
+          </p>
+        )}
+        {/* NEW: it could be more than one station, so let them choose */}
+        {match.kind === "several" && (
+          <div className="mt-4 rounded-xl bg-white p-4">
+            <p className="font-medium">Which station did you mean?</p>
+            <ul className="mt-2 flex flex-wrap gap-2">
+              {match.names.map((name) => (
+                <li key={name}>
+                  <a
+                    href={`/?${new URLSearchParams({ sort: choice, station: name, date, time: trainsFrom })}`}
+                    className="inline-flex h-11 items-center rounded-xl border border-emerald-900 px-4 font-medium text-emerald-900"
+                  >
+                    {name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {/* END OF NEW */}
+        {typedStation && found === "none" && (
+          <p className="mt-4 rounded-xl bg-amber-100 p-4 font-medium text-amber-900">
+            We couldn’t find a train or metro station called “{typedStation}”. Check the spelling and try again.
+          </p>
+        )}
+        {typedStation && match.kind !== "several" && found === null && ( // CHANGED: not while we're asking which station
+          <p className="mt-4 rounded-xl bg-amber-100 p-4 font-medium text-amber-900">
+            We couldn’t check stations just now. Try again in a minute.
+          </p>
+        )}
+       
         {allTooLate && (
           <p className="mt-4 rounded-xl bg-amber-100 p-4 font-medium text-amber-900">
             It’s too late to start these walks today. Try another day.
@@ -144,15 +209,15 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 )}
                 <p className="mt-1 text-stone-600">Sunset is at {showTime(walk.sunset)}</p>
                 {/* Trains there, but not if it's already too late */}
-                {!walk.tooLate && (
+                {!walk.tooLate && homeStation && ( 
                   <Suspense fallback={<p className="mt-4 text-stone-600">Checking trains…</p>}>
                     <TrainTimes
                       from={homeStation}
-                      lat={walk.lat} // CHANGED: where the walk starts on the map
+                      lat={walk.lat} // Where the walk starts on the map
                       lon={walk.lon}
                       date={date}
                       time={trainsFrom}
-                      startBy={walk.latestStart} // CHANGED: no more 20-minute guess
+                      startBy={walk.latestStart} // No more 20-minute guess
                     />
                   </Suspense>
                 )}
